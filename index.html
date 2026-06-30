@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Abecê - Leitura</title>
+    <link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            /* Paleta Elegante e Minimalista */
+            --bg-color: #F8F9FA;
+            --surface: #FFFFFF;
+            --text-main: #1E293B; /* Slate escuro */
+            --text-light: #64748B;
+            --accent: #6366F1; /* Indigo suave */
+            --danger: #EF4444;
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.05);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', 'Roboto', sans-serif; user-select: none; }
+
+        body {
+            background-color: var(--bg-color); color: var(--text-main);
+            overflow: hidden; height: 100vh; display: flex; flex-direction: column;
+            -webkit-font-smoothing: antialiased; /* Suavização de fonte para elegância */
+        }
+
+        /* HEADER INVISÍVEL/CLEAN */
+        header {
+            padding: 20px 24px; display: flex; align-items: center; justify-content: space-between;
+            background: transparent; z-index: 10;
+        }
+
+        .btn-icon {
+            background: var(--surface); border: 1px solid #E2E8F0; border-radius: 12px;
+            fill: var(--text-main); width: 44px; height: 44px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+        }
+        .btn-icon:active { transform: scale(0.92); background: #F1F5F9; }
+
+        .header-title { font-size: 1.2rem; font-weight: 600; color: var(--text-main); letter-spacing: -0.5px; }
+
+        /* TELAS */
+        .screen { display: none; flex: 1; flex-direction: column; position: relative; overflow: hidden; }
+        .screen.active { display: flex; }
+
+        /* MENU PRINCIPAL (CARDS MODERNOS) */
+        #menu-screen { padding: 20px 24px; justify-content: center; }
+        .menu-header { text-align: center; margin-bottom: 40px; }
+        .menu-header h1 { font-size: 2.5rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 8px; }
+        .menu-header p { color: var(--text-light); font-size: 1.1rem; }
+
+        .cards-grid { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 400px; margin: 0 auto; }
+        
+        .feature-card {
+            background: var(--surface); border: 1px solid #E2E8F0; border-radius: 24px;
+            padding: 24px; display: flex; align-items: center; gap: 20px;
+            box-shadow: var(--shadow-sm); cursor: pointer; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .feature-card:active { transform: translateY(2px) scale(0.98); box-shadow: none; }
+        .feature-icon {
+            width: 64px; height: 64px; border-radius: 16px; background: #EEF2FF;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .feature-icon svg { width: 32px; height: 32px; fill: var(--accent); }
+        .feature-text h2 { font-size: 1.3rem; font-weight: 600; margin-bottom: 4px; }
+        .feature-text p { font-size: 0.9rem; color: var(--text-light); line-height: 1.4; }
+
+        /* LISTA CRUD */
+        .list-container { flex: 1; padding: 0 24px 100px 24px; overflow-y: auto; max-width: 600px; margin: 0 auto; width: 100%; }
+        .list-item {
+            background: var(--surface); border: 1px solid #E2E8F0; border-radius: 16px;
+            padding: 20px; margin-bottom: 16px; box-shadow: var(--shadow-sm);
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .list-item:active { background: #F8FAFC; }
+        .list-text { font-size: 1.1rem; font-weight: 500; line-height: 1.5; padding-right: 15px; }
+        .list-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .action-btn {
+            width: 40px; height: 40px; border-radius: 10px; border: none; background: #F1F5F9;
+            display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.2s;
+        }
+        .action-btn.edit svg { fill: var(--text-main); width: 20px; }
+        .action-btn.delete { background: #FEF2F2; }
+        .action-btn.delete svg { fill: var(--danger); width: 20px; }
+
+        /* FAB */
+        .fab {
+            position: absolute; bottom: 32px; right: 32px; width: 64px; height: 64px; border-radius: 24px;
+            background: var(--text-main); display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 15px -3px rgba(30, 41, 59, 0.3); border: none; cursor: pointer; z-index: 50;
+        }
+        .fab svg { fill: var(--surface); width: 28px; height: 28px; }
+        .fab:active { transform: scale(0.92); }
+
+        /* MODAIS ELEGANTES */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(4px); z-index: 100;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-content {
+            background: var(--surface); padding: 32px 24px; border-radius: 32px; width: 100%; max-width: 450px;
+            box-shadow: var(--shadow-lg); max-height: 90vh; display: flex; flex-direction: column;
+        }
+        .modal-header { font-size: 1.5rem; font-weight: 700; margin-bottom: 24px; letter-spacing: -0.5px; }
+        
+        .inputs-area { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 10px; }
+        .input-box {
+            width: 100%; padding: 16px; border: 1px solid #E2E8F0; border-radius: 12px;
+            font-size: 1.1rem; color: var(--text-main); background: #F8FAFC; outline: none; transition: border 0.2s;
+        }
+        .input-box:focus { border-color: var(--accent); background: var(--surface); }
+        
+        .add-input-btn {
+            background: none; border: 1px dashed #CBD5E1; color: var(--text-light); font-weight: 600;
+            border-radius: 12px; padding: 16px; cursor: pointer; font-size: 1rem; margin-top: 8px; transition: all 0.2s;
+        }
+        .add-input-btn:active { background: #F1F5F9; }
+
+        .modal-footer { display: flex; justify-content: flex-end; gap: 12px; margin-top: 32px; }
+        .btn-pill {
+            padding: 14px 24px; border-radius: 100px; font-weight: 600; font-size: 1rem;
+            border: none; cursor: pointer; transition: transform 0.1s;
+        }
+        .btn-pill:active { transform: scale(0.95); }
+        .btn-pill.cancel { background: #F1F5F9; color: var(--text-main); }
+        .btn-pill.save { background: var(--text-main); color: var(--surface); }
+        .btn-pill.danger { background: var(--danger); color: var(--surface); }
+
+        /* JOGO: AMBIENTE ZEN E RESPONSIVIDADE CORRIGIDA */
+        .game-wrapper {
+            flex: 1; display: flex; flex-direction: column; position: relative;
+        }
+        .game-canvas {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            overflow: hidden; padding: 20px; position: relative;
+        }
+        
+        /* O container interno cresce naturalmente */
+        .game-text-measure {
+            display: inline-block; white-space: nowrap; font-size: 40px; font-weight: 700;
+            line-height: 1.3; text-align: center; color: var(--text-main);
+            transform-origin: center center; transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .game-text-measure.piramide { white-space: normal; }
+
+        /* Controles flutuantes minimalistas */
+        .game-controls {
+            display: flex; gap: 24px; padding: 30px; justify-content: center;
+            background: linear-gradient(to top, var(--bg-color) 60%, transparent);
+            position: absolute; bottom: 0; width: 100%; z-index: 10;
+        }
+        .nav-btn {
+            width: 64px; height: 64px; border-radius: 24px; border: 1px solid #E2E8F0;
+            background: var(--surface); display: flex; align-items: center; justify-content: center;
+            cursor: pointer; box-shadow: var(--shadow-sm); transition: all 0.2s;
+        }
+        .nav-btn svg { fill: var(--text-main); width: 28px; height: 28px; }
+        .nav-btn:active { transform: scale(0.9); background: #F8FAFC; }
+        .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <button class="btn-icon" onclick="handleAndroidBack()">
+            <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <div class="header-title" id="header-title">Abecê Leitura</div>
+        <div style="width:44px;"></div> </header>
+
+    <main class="screen active" id="menu-screen">
+        <div class="menu-header">
+            <h1>Laboratório</h1>
+            <p>Fluência e processamento</p>
+        </div>
+        <div class="cards-grid">
+            <div class="feature-card" onclick="abrirLista('FRASE')">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M4 9h16v2H4zm0 4h10v2H4z"/></svg>
+                </div>
+                <div class="feature-text">
+                    <h2>Frase Linear</h2>
+                    <p>Adição horizontal de palavras para expansão foveal.</p>
+                </div>
+            </div>
+            
+            <div class="feature-card" onclick="abrirLista('TEXTO')">
+                <div class="feature-icon">
+                    <svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h14v-8h3L12 3zm0 2.7l5 4.5V18H7v-7.8l5-4.5z"/></svg>
+                </div>
+                <div class="feature-text">
+                    <h2>Texto Pirâmide</h2>
+                    <p>Leitura acumulativa vertical para memória de trabalho.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <main class="screen" id="list-screen">
+        <div class="list-container" id="list-container"></div>
+        <button class="fab" onclick="abrirModalEditor()">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+        </button>
+    </main>
+
+    <main class="screen" id="game-screen">
+        <div class="game-wrapper">
+            <div class="game-canvas" id="game-canvas">
+                <div class="game-text-measure" id="game-text"></div>
+            </div>
+            <div class="game-controls">
+                <button class="nav-btn" id="btn-prev" onclick="navGame(-1)">
+                    <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
+                </button>
+                <button class="nav-btn" id="btn-next" onclick="navGame(1)">
+                    <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="editor-modal" onclick="fecharModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header" id="modal-editor-title">Criar Estrutura</div>
+            <div class="inputs-area" id="inputs-area"></div>
+            <button class="add-input-btn" onclick="adicionarInput()">+ Novo fragmento</button>
+            <div class="modal-footer">
+                <button class="btn-pill cancel" onclick="fecharModalPeloBotao('editor-modal')">Cancelar</button>
+                <button class="btn-pill save" onclick="salvarEstrutura()">Salvar estrutura</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="delete-modal" onclick="fecharModal(event)">
+        <div class="modal-content" style="max-width: 320px;" onclick="event.stopPropagation()">
+            <div class="modal-header" style="color: var(--danger); margin-bottom: 10px;">Excluir item?</div>
+            <p style="color: var(--text-light); line-height: 1.5;">Esta ação apagará a estrutura e não pode ser desfeita.</p>
+            <div class="modal-footer">
+                <button class="btn-pill cancel" onclick="fecharModalPeloBotao('delete-modal')">Cancelar</button>
+                <button class="btn-pill danger" onclick="confirmarDelecao()">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+        
+        function enviarParaKodular(texto) {
+            if (window.AppInventor) window.AppInventor.setWebViewString(texto);
+        }
+
+        let state = 'MENU';
+        let currentMode = '';
+
+        function handleAndroidBack() {
+            if (document.getElementById('editor-modal').classList.contains('active')) return fecharModalPeloBotao('editor-modal');
+            if (document.getElementById('delete-modal').classList.contains('active')) return fecharModalPeloBotao('delete-modal');
+            
+            if (state === 'GAME') { switchScreen('list-screen', currentMode === 'FRASE' ? 'Frase Linear' : 'Texto Pirâmide', 'LIST'); return; }
+            if (state === 'LIST') { switchScreen('menu-screen', 'Abecê Leitura', 'MENU'); return; }
+            if (state === 'MENU') enviarParaKodular('VOLTAR_MENU');
+        }
+
+        function switchScreen(id, title, newState) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('header-title').innerText = title;
+            state = newState;
+        }
+
+        const DEFAULT_DB = {
+            FRASE: [
+                { id: 1, fragments: ["O pássaro", "feliz", "estava", "a voar", "no céu azul."] },
+                { id: 2, fragments: ["O cachorro", "peludo", "correu", "no quintal."] },
+                { id: 3, fragments: ["A menina", "sabida", "leu", "o livro", "inteiro", "na biblioteca."] }
+            ],
+            TEXTO: [
+                { id: 101, fragments: ["O sapo", "pula", "na lagoa."] },
+                { id: 102, fragments: ["A bola", "rala", "no chão."] },
+                { id: 103, fragments: ["O bolo", "é de", "limão."] }
+            ]
+        };
+
+        let DB = JSON.parse(localStorage.getItem('eidos_leitura_db')) || DEFAULT_DB;
+
+        function salvarDB() { localStorage.setItem('eidos_leitura_db', JSON.stringify(DB)); }
+
+        function abrirLista(mode) {
+            currentMode = mode;
+            switchScreen('list-screen', mode === 'FRASE' ? 'Frase Linear' : 'Texto Pirâmide', 'LIST');
+            renderizarLista();
+        }
+
+        function renderizarLista() {
+            const container = document.getElementById('list-container');
+            container.innerHTML = '';
+            
+            if (DB[currentMode].length === 0) {
+                container.innerHTML = `<p style="text-align:center; margin-top: 40px; color: var(--text-light);">Nenhuma estrutura encontrada.</p>`;
+                return;
+            }
+
+            DB[currentMode].forEach(item => {
+                const el = document.createElement('div'); el.className = 'list-item';
+                el.innerHTML = `
+                    <div class="list-text" onclick="iniciarGame(${item.id})">${item.fragments.join(' ')}</div>
+                    <div class="list-actions">
+                        <button class="action-btn edit" onclick="abrirModalEditor(${item.id}); event.stopPropagation();">
+                            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+                        </button>
+                        <button class="action-btn delete" onclick="abrirModalDelete(${item.id}); event.stopPropagation();">
+                            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(el);
+            });
+        }
+
+        /* CRUD */
+        let editingId = null; let itemToDelete = null;
+
+        function fecharModal(e) { if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('active'); }
+        function fecharModalPeloBotao(id) { document.getElementById(id).classList.remove('active'); }
+
+        function abrirModalEditor(id = null) {
+            editingId = id;
+            document.getElementById('modal-editor-title').innerText = id ? "Editar estrutura" : "Nova estrutura";
+            const area = document.getElementById('inputs-area'); area.innerHTML = '';
+
+            let fragments = id ? DB[currentMode].find(i => i.id === id).fragments : ["", "", "", ""];
+            fragments.forEach(frag => adicionarInput(frag));
+            document.getElementById('editor-modal').classList.add('active');
+        }
+
+        function adicionarInput(valor = "") {
+            const area = document.getElementById('inputs-area');
+            const input = document.createElement('input'); input.type = 'text'; input.className = 'input-box';
+            input.placeholder = 'Fragmento...'; input.value = valor;
+            area.appendChild(input); area.scrollTo(0, area.scrollHeight);
+        }
+
+        function salvarEstrutura() {
+            const inputs = document.querySelectorAll('.input-box');
+            let fragments = Array.from(inputs).map(inp => inp.value.trim()).filter(v => v !== "");
+            if (fragments.length === 0) return alert("Preencha ao menos um campo.");
+
+            if (editingId) DB[currentMode].find(i => i.id === editingId).fragments = fragments;
+            else DB[currentMode].push({ id: Date.now(), fragments });
+
+            salvarDB(); fecharModalPeloBotao('editor-modal'); renderizarLista();
+        }
+
+        function abrirModalDelete(id) { itemToDelete = id; document.getElementById('delete-modal').classList.add('active'); }
+        function confirmarDelecao() {
+            DB[currentMode] = DB[currentMode].filter(i => i.id !== itemToDelete);
+            salvarDB(); fecharModalPeloBotao('delete-modal'); renderizarLista();
+        }
+
+        /* JOGO E SCALING MATEMÁTICO (GPU TRANSFORM) */
+        let gameFragments = []; let gameStep = 0;
+
+        function iniciarGame(id) {
+            gameFragments = DB[currentMode].find(i => i.id === id).fragments;
+            gameStep = 0;
+            const el = document.getElementById('game-text');
+            el.className = currentMode === 'TEXTO' ? 'game-text-measure piramide' : 'game-text-measure';
+            switchScreen('game-screen', currentMode === 'FRASE' ? 'Frase Linear' : 'Pirâmide', 'GAME');
+            renderizarGame();
+        }
+
+        function navGame(dir) {
+            gameStep = Math.max(0, Math.min(gameStep + dir, gameFragments.length - 1));
+            renderizarGame();
+        }
+
+        function renderizarGame() {
+            const el = document.getElementById('game-text');
+            document.getElementById('btn-prev').disabled = (gameStep === 0);
+            document.getElementById('btn-next').disabled = (gameStep === gameFragments.length - 1);
+
+            // Reseta escala para gerar o texto bruto
+            el.style.transform = 'scale(1)';
+            
+            if (currentMode === 'FRASE') {
+                el.innerHTML = gameFragments.slice(0, gameStep + 1).join(' ');
+            } else {
+                let linhas = [];
+                for (let i = 0; i <= gameStep; i++) linhas.push(gameFragments.slice(0, i + 1).join(' '));
+                el.innerHTML = linhas.join('<br>');
+            }
+
+            // Aguarda o DOM pintar o texto para calcular a bounding box real
+            requestAnimationFrame(() => applySmartScale(el));
+        }
+
+        function applySmartScale(el) {
+            const canvas = document.getElementById('game-canvas');
+            
+            // Área livre (descontando padding e margem de segurança)
+            const maxWidth = canvas.clientWidth - 40; 
+            const maxHeight = canvas.clientHeight - 80; // Espaço para não encostar nos controles
+
+            const textWidth = el.scrollWidth;
+            const textHeight = el.scrollHeight;
+
+            // Calcula proporção necessária para caber exatamente no canvas
+            const scaleX = maxWidth / textWidth;
+            const scaleY = maxHeight / textHeight;
+            
+            // Pega a menor escala para garantir que caiba em ambas as dimensões
+            let scale = Math.min(scaleX, scaleY);
+            
+            // Limites lógicos: não inflar além de um tamanho agradável (ex: scale 2), nem encolher demais
+            if (scale > 2.5) scale = 2.5; 
+
+            // Aplica via Transform (não causa layout thrashing, usa GPU)
+            el.style.transform = `scale(${scale})`;
+        }
+
+        // Se girar a tela, recalcula
+        window.addEventListener('resize', () => { if (state === 'GAME') renderizarGame(); });
+    </script>
+</body>
+</html>

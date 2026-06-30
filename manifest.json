@@ -1,0 +1,21 @@
+{
+  "name": "Leitura Acumulativa",
+  "short_name": "Leitura",
+  "description": "Laboratório de fluência e leitura acumulativa.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F8F9FA",
+  "theme_color": "#1E293B",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
